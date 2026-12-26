@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- La página solo puede conectarse a sí misma. Esto bloquea las estadísticas de uso que MediaPipe intenta enviar a Google. -->
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data: ws://localhost:* ws://127.0.0.1:*">
+<title>Mocap en casa</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23182628'/><circle cx='16' cy='16' r='7' fill='%23d9573f'/></svg>">
+<link rel="stylesheet" href="/src/estilos.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-camara" viewBox="0 0 24 24"><path d="M15 10.5 20.4 7.3a.6.6 0 0 1 .9.5v8.4a.6.6 0 0 1-.9.5L15 13.5"/><rect x="2.7" y="6" width="12.3" height="12" rx="2.4"/></symbol>
+    <symbol id="i-subir" viewBox="0 0 24 24"><path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5M4.5 14.5v3.3A2.2 2.2 0 0 0 6.7 20h10.6a2.2 2.2 0 0 0 2.2-2.2v-3.3"/></symbol>
+    <symbol id="i-demo" viewBox="0 0 24 24"><circle cx="12" cy="5.2" r="2.2"/><path d="M12 7.5v6.2m0 0-3.4 6.6m3.4-6.6 3.4 6.6M6 10.2l6-1.6 6 1.6"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13a.7.7 0 0 0 1.1.6l10-6.5a.7.7 0 0 0 0-1.2l-10-6.5A.7.7 0 0 0 8 5.5Z"/></symbol>
+    <symbol id="i-pausa" viewBox="0 0 24 24"><rect x="6.5" y="5" width="3.8" height="14" rx="1"/><rect x="13.7" y="5" width="3.8" height="14" rx="1"/></symbol>
+    <symbol id="i-inicio" viewBox="0 0 24 24"><path d="M6 5v14M18 6l-9 6 9 6V6Z"/></symbol>
+    <symbol id="i-atras" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+    <symbol id="i-adelante" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-bajar" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M4.5 15v2.8A2.2 2.2 0 0 0 6.7 20h10.6a2.2 2.2 0 0 0 2.2-2.2V15"/></symbol>
+    <symbol id="i-chispa" viewBox="0 0 24 24"><path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9-1.9 5.1-1.9-5.1L5 10.5l5.1-1.9L12 3.5Zm6.5 11.5.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2Z"/></symbol>
+    <symbol id="i-pelicula" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.2"/><path d="M7.5 4.5v15m9-15v15M3.5 9h4m9 0h4m-17 6h4m9 0h4"/></symbol>
+    <symbol id="i-papelera" viewBox="0 0 24 24"><path d="M4.5 7h15M10 11v6m4-6v6M6.5 7l.8 11.2A2 2 0 0 0 9.3 20h5.4a2 2 0 0 0 2-1.8L17.5 7M9.5 7V5.2a1.2 1.2 0 0 1 1.2-1.2h2.6a1.2 1.2 0 0 1 1.2 1.2V7"/></symbol>
+    <symbol id="i-diana" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 1.8v3M12 19.2v3M1.8 12h3m14.4 0h3"/></symbol>
+    <symbol id="i-sinc" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 0 1 13-5.1M19.5 12a7.5 7.5 0 0 1-13 5.1M17.5 3.5v3.6h-3.6M6.5 20.5v-3.6h3.6"/></symbol>
+    <symbol id="i-volver" viewBox="0 0 24 24"><path d="M9 14 4.5 9.5 9 5M4.5 9.5h10a5 5 0 0 1 0 10H11"/></symbol>
+  </defs>
+</svg>
+
+<header class="barra">
+  <div class="marca"><span class="logo" aria-hidden="true"></span>Mocap en casa</div>
+  <p id="estado" role="status" aria-live="polite">Elige una fuente a la izquierda para empezar.</p>
+  <div class="acciones">
+    <button id="exportarTodas" class="boton fantasma" disabled>Exportar todas</button>
+    <button id="exportar" class="boton principal" disabled><svg><use href="#i-bajar"/></svg>Exportar .glb</button>
+  </div>
+</header>
+
+<div class="taller">
+  <aside id="biblioteca" class="panel" aria-label="Biblioteca">
+    <h2 class="titulo">Fuentes</h2>
+    <div class="fuentes">
+      <button id="activar" class="fuente"><svg><use href="#i-camara"/></svg><span><b>Cámara en vivo</b><small>Hasta 4 webcams a la vez</small></span></button>
+      <button id="subir" class="fuente"><svg><use href="#i-subir"/></svg><span><b>Importar videos</b><small>1 a 4 ángulos del mismo movimiento</small></span></button>
+      <button id="demo" class="fuente"><svg><use href="#i-demo"/></svg><span><b>Demostración</b><small>Para probar sin cámara</small></span></button>
+    </div>
+    <input type="file" id="archivo" accept="video/*" multiple hidden>
+    <h2 class="titulo">Tomas <span id="numTomas" class="contador"></span></h2>
+    <p id="sinTomas" class="nota">Las tomas que grabes o importes aparecen aquí y se guardan en este navegador.</p>
+    <ul id="lista" class="tomas"></ul>
+  </aside>
+
+  <main id="escenario">
+    <div class="escenario-cabeza">
+      <div class="segmentos" role="group" aria-label="Qué mostrar">
+        <button data-ver="ambos" aria-pressed="true">Ambos</button>
+        <button data-ver="camaras" aria-pressed="false">Cámaras</button>
+        <button data-ver="personaje" aria-pressed="false">Personaje</button>
+      </div>
+      <span id="modoEtiqueta" class="pastilla">Sin fuente</span>
+      <span class="hueco"></span>
+      <label class="interruptor"><input type="checkbox" id="verHuesos" role="switch"><span></span>Esqueleto</label>
+      <button id="encuadrar" class="boton fantasma pequeno"><svg><use href="#i-diana"/></svg>Centrar</button>
+    </div>
+    <div id="monitores" data-ver="ambos">
+      <section id="monitorCamaras" class="monitor" aria-label="Cámaras">
+        <div id="mosaico" class="mosaico"></div>
+        <div id="bienvenida" class="bienvenida">
+          <p class="sobretitulo">Captura de movimiento en tu navegador</p>
+          <h2>Tu movimiento, en un personaje 3D</h2>
+          <ol class="pasos">
+            <li><b>Elige una fuente.</b> Tu webcam (hasta 4), videos ya grabados o la demo.</li>
+            <li><b>Graba o importa.</b> Ponte a 2–3 m, con luz de frente y el cuerpo entero en cuadro.</li>
+            <li><b>Revisa y exporta.</b> Recorta el tramo en la línea de tiempo y descarga el .glb.</li>
+          </ol>
+          <div class="fila">
+            <button id="activar2" class="boton principal"><svg><use href="#i-camara"/></svg>Activar cámara</button>
+            <button id="subir2" class="boton"><svg><use href="#i-subir"/></svg>Importar videos</button>
+          </div>
+        </div>
+        <div id="sinVideo" class="aviso-monitor" hidden>Esta toma no tiene video. Mira el personaje →</div>
+        <div id="cuenta" class="cuenta" hidden></div>
+        <div id="rec" class="rec" hidden><i></i><span id="recTiempo">0.0 s</span></div>
+      </section>
+      <section id="panel3d" class="monitor monitor-3d" aria-label="Personaje 3D"></section>
+      <div id="progreso" class="progreso" hidden>
+        <p id="progresoTexto">Analizando…</p>
+        <progress id="barra" max="1" value="0"></progress>
+        <button id="cancelar" class="boton">Cancelar</button>
+      </div>
+    </div>
+  </main>
+
+  <aside id="inspector" class="panel" aria-label="Ajustes">
+    <div class="pestanas" role="tablist">
+      <button role="tab" id="tab-camaras" data-pestana="camaras" aria-selected="true">Cámaras</button>
+      <button role="tab" id="tab-movimiento" data-pestana="movimiento" aria-selected="false">Movimiento</button>
+      <button role="tab" id="tab-personaje" data-pestana="personaje" aria-selected="false">Personaje</button>
+    </div>
+
+    <section class="pestana" data-panel="camaras" role="tabpanel" aria-labelledby="tab-camaras">
+      <div id="camVivo">
+        <h3>Cámaras conectadas</h3>
+        <p id="camNota" class="nota">Activa la cámara para ver todas las que tienes conectadas.</p>
+        <ul id="dispositivos" class="dispositivos"></ul>
+        <div id="cajaCalibrar" class="tarjeta" hidden>
+          <h3>Calibración</h3>
+          <p class="nota">Ponte donde te vean todas las cámaras, pulsa <b>Calibrar</b> y muévete 6 s: brazos arriba, un paso a cada lado y medio giro.</p>
+          <button id="calibrar" class="boton"><svg><use href="#i-diana"/></svg>Calibrar</button>
+          <ul id="estadoCalib" class="calidades"></ul>
+        </div>
+        <label class="campo">Detección en vivo
+          <select id="nivel"><option value="lite">Rápida</option><option value="full" selected>Equilibrada</option></select>
+        </label>
+      </div>
+      <div id="camToma" hidden>
+        <h3>Ángulos de esta toma</h3>
+        <p id="camUna" class="nota">Esta toma tiene un solo ángulo. Para combinar varios, graba con 2 o más cámaras o importa varios videos a la vez.</p>
+        <ul id="angulos" class="dispositivos"></ul>
+        <div id="camAcciones" class="fila">
+          <button id="autoSinc" class="boton"><svg><use href="#i-sinc"/></svg>Sincronizar solo</button>
+          <button id="recalibrar" class="boton"><svg><use href="#i-diana"/></svg>Recalibrar</button>
+        </div>
+        <p id="camAyuda" class="nota">Para ajustar a mano, arrastra las pistas de la línea de tiempo hasta que los picos coincidan.</p>
+      </div>
+    </section>
+
+    <section class="pestana" data-panel="movimiento" role="tabpanel" aria-labelledby="tab-movimiento" hidden>
+      <label class="deslizador">Suavizado <output id="suavizadoV">40</output><input type="range" id="suavizado" min="0" max="100" value="40"></label>
+      <div class="grupo">
+        <label class="interruptor"><input type="checkbox" id="espejo" role="switch" checked><span></span>Modo espejo</label>
+        <label class="interruptor"><input type="checkbox" id="desplazar" role="switch" checked><span></span>Pasos laterales y saltos</label>
+        <label class="interruptor"><input type="checkbox" id="profundidad" role="switch" checked><span></span>Avanzar y retroceder</label>
+        <label class="interruptor"><input type="checkbox" id="piernas" role="switch" checked><span></span>Piernas y cadera</label>
+        <label class="interruptor"><input type="checkbox" id="manos" role="switch" checked><span></span>Dedos</label>
+      </div>
+      <p class="nota">Desactiva las piernas si grabas sentado. Con varias cámaras calibradas, avanzar y retroceder se mide de verdad.</p>
+    </section>
+
+    <section class="pestana" data-panel="personaje" role="tabpanel" aria-labelledby="tab-personaje" hidden>
+      <label class="campo">Personaje <select id="personaje"><option value="basico">Básico (low-poly)</option></select></label>
+      <button id="cargarModelo" class="boton"><svg><use href="#i-subir"/></svg>Cargar .fbx o .glb</button>
+      <input type="file" id="archivoModelo" accept=".fbx,.glb" hidden>
+      <p class="nota">Necesita un esqueleto de Mixamo. Se queda guardado en este navegador y las exportaciones lo incluyen.</p>
+    </section>
+  </aside>
+</div>
+
+<footer id="mesa">
+  <div id="transporteVivo" class="transporte">
+    <button id="grabar" class="grabar" disabled><i></i><span>Grabar</span><kbd>R</kbd></button>
+    <label class="campo-linea">Cuenta atrás <select id="espera"><option value="0">Sin espera</option><option value="3">3 s</option><option value="5" selected>5 s</option><option value="10">10 s</option></select></label>
+    <label class="campo-linea">Duración <select id="duracion"><option value="0">Hasta detener</option><option value="5">5 s</option><option value="10" selected>10 s</option><option value="20">20 s</option><option value="30">30 s</option><option value="60">60 s</option></select></label>
+    <p id="pistaVivo" class="nota"></p>
+  </div>
+  <div id="transporteToma" class="transporte" hidden>
+    <button id="volver" class="boton fantasma pequeno"><svg><use href="#i-volver"/></svg><span>Volver a la cámara</span></button>
+    <div class="controles-play">
+      <button id="inicio" class="icono" aria-label="Ir al inicio del tramo (Inicio)" title="Ir al inicio del tramo (Inicio)"><svg><use href="#i-inicio"/></svg></button>
+      <button id="atras" class="icono" aria-label="Fotograma anterior (←)" title="Fotograma anterior (←)"><svg><use href="#i-atras"/></svg></button>
+      <button id="play" class="icono grande" aria-label="Reproducir (Espacio)" title="Reproducir (Espacio)"><svg><use href="#i-play"/></svg></button>
+      <button id="adelante" class="icono" aria-label="Fotograma siguiente (→)" title="Fotograma siguiente (→)"><svg><use href="#i-adelante"/></svg></button>
+    </div>
+    <output id="reloj" class="reloj">0:00.0 / 0:00.0</output>
+    <span class="hueco"></span>
+    <div class="tramo">
+      <button id="marcaIn" class="boton fantasma pequeno" title="Marcar inicio (I)">Inicio aquí <kbd>I</kbd></button>
+      <span id="tramoTexto" class="tramo-texto"></span>
+      <button id="marcaOut" class="boton fantasma pequeno" title="Marcar fin (O)">Fin aquí <kbd>O</kbd></button>
+    </div>
+  </div>
+  <div id="linea" class="linea" hidden></div>
+</footer>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
